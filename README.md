@@ -635,3 +635,150 @@ Orin Nano 开发板如果没有无线网卡，推荐：
    建图、定位、全局路径、局部轨迹规划、速度规划和闭环控制。
 
 最终效果可以理解成：你在地图上指定赛道或目标点后，车辆会用雷达理解周围环境，实时算出该往哪里转、开多快，在不撞障碍物的前提下自主行驶；加相机后，还能进一步理解车道线、锥桶或目标物。
+
+---
+
+## 十六、F1TENTH 开源代码与软件方案推荐
+
+已有一套很成熟的组合可以直接作为主线。对于 **Orin Nano + VESC + RPLIDAR + 1/10 四驱底盘**，最推荐：
+
+> **官方 `f1tenth_system` 负责实车驱动与安全底座 + 滑铁卢大学 `f1tenth_ws` 负责建图、定位、循迹与避障 + 官方 Gym 在仿真中验证。**
+
+它不是一个“一键安装就可直接跑”的单仓库，但这是最接近高校真实 F1TENTH 实车开发的方法。
+
+### 最值得用的开源项目
+
+| 项目 | 来源 / 热度 | 做什么 | 是否适合实车 |
+|---|---:|---|---|
+| [f1tenth/f1tenth_system](https://github.com/f1tenth/f1tenth_system) | F1TENTH 官方，约 122★ | 实车底层驱动、VESC、遥控、安全切换、Ackermann 控制接口 | **必须优先看** |
+| [f1tenth/vesc](https://github.com/f1tenth/vesc) | F1TENTH 官方，约 79★ | ROS 1 / ROS 2 的 VESC 控制、转向和轮速/里程计接口 | **必须用或重点参考** |
+| [CL2-UWaterloo/f1tenth_ws](https://github.com/CL2-UWaterloo/f1tenth_ws) | 滑铁卢大学 CL2 实验室，约 505★ | ROS 2 实车完整赛车栈：SLAM、粒子滤波定位、Pure Pursuit、Stanley 避障、赛道线 | **最推荐的高校方案** |
+| [f1tenth/f1tenth_gym_ros](https://github.com/f1tenth/f1tenth_gym_ros) | F1TENTH 官方，约 281★ | ROS 2 与 F1TENTH Gym 的桥接仿真 | **先仿真后上车** |
+| [f1tenth/f1tenth_gym](https://github.com/f1tenth/f1tenth_gym) | F1TENTH 官方，约 246★ | Python F1TENTH 赛车仿真环境 | 算法测试、强化学习 |
+| [f1tenth/f1tenth_labs_openrepo](https://github.com/f1tenth/f1tenth_labs_openrepo) | F1TENTH 官方课程，约 75★ | 课程实验：ROS 2、墙壁跟随、Follow-the-Gap、规划、MPC、视觉 | **最适合从零学习** |
+| [f1tenth/f1tenth_planning](https://github.com/f1tenth/f1tenth_planning) | F1TENTH 官方，约 45★ | 多种运动规划器的集中实现 | 用于补充/比较算法 |
+| [BDEvan5/f1tenth_benchmarks](https://github.com/BDEvan5/f1tenth_benchmarks) | 社区研究项目，约 49★ | 常见自动赛车算法与性能基准 | 写论文、做算法对比很有用 |
+| [linklab-uva/f1tenth-course-labs](https://github.com/linklab-uva/f1tenth-course-labs) | 弗吉尼亚大学课程 | 完整课程练习与实践代码 | 适合系统补基础 |
+| [Slamtec/sllidar_ros2](https://github.com/Slamtec/sllidar_ros2) | 思岚官方，约 215★ | RPLIDAR A 系列 ROS 2 驱动 | **A2/A1 雷达应使用** |
+| [SteveMacenski/slam_toolbox](https://github.com/SteveMacenski/slam_toolbox) | ROS 2 主流项目，约 2.5k★ | 2D LiDAR 建图和定位 | **推荐用于建图** |
+| [ros-navigation/navigation2](https://github.com/ros-navigation/navigation2) | ROS 2 官方导航框架，约 4.5k★ | 通用导航、路径规划、避障 | 适合“导航车”，竞速本身不优先 |
+
+### 实际软件架构
+
+```text
+遥控器 ───────┐
+              ├─ 安全/模式仲裁 ── /drive ── Ackermann-to-VESC ── VESC ── 电机、舵机
+自动驾驶节点 ─┘
+
+RPLIDAR A2 ── sllidar_ros2 ── /scan
+VESC ─────────────────────── /odom、速度/电机状态
+IMU（可选）────────────────── /imu
+
+/scan + /odom + /imu
+        ↓
+slam_toolbox：建图
+        ↓
+Particle Filter / AMCL：地图定位
+        ↓
+Pure Pursuit / Stanley / Follow-the-Gap / MPC
+        ↓
+/drive
+```
+
+其中最重要的接口是：
+
+- 输入给车辆：`/drive`，类型为 `ackermann_msgs/AckermannDriveStamped`
+- 雷达数据：`/scan`，类型为 `sensor_msgs/LaserScan`
+- 里程计：`/odom`
+- IMU：`/imu` 或类似话题
+- 车辆底层必须提供：VESC 电机控制、转向 PWM、限速、失联保护、手动/自动模式切换
+
+官方 `f1tenth_system` 的 README 明确使用 `/drive`、`/scan`、`/odom` 等接口；这也是选择其他算法项目时最值得坚持的统一标准。
+
+### 最推荐的落地组合
+
+#### 第一阶段：先让实车可靠地跑
+
+采用：
+
+- [f1tenth_system](https://github.com/f1tenth/f1tenth_system)
+- [f1tenth/vesc](https://github.com/f1tenth/vesc)
+- [Slamtec/sllidar_ros2](https://github.com/Slamtec/sllidar_ros2)
+
+目标：
+
+- 手柄遥控；
+- VESC 驱动电机与转向；
+- 雷达稳定发布 `/scan`；
+- VESC 发布 `/odom`；
+- 手动 / 自动模式切换；
+- 急停、失联保护和限速可靠。
+
+注意：官方 `f1tenth_system` 参考配置常搭配 Hokuyo 雷达。使用 RPLIDAR 时，不是整个系统不能用，而是把其中的 Hokuyo `urg_node` 换成 `sllidar_ros2`，并保证同样发布到 `/scan` 即可。
+
+#### 第二阶段：低风险自动驾驶
+
+从官方课程做起：
+
+- Wall Follow：沿墙行驶；
+- Follow-the-Gap：根据 LiDAR 空隙避障；
+- Safety Node：前方距离过近时强制限速或停车；
+- Pure Pursuit：跟随预定义路径点。
+
+优先学习资源：
+
+- [F1TENTH Labs](https://github.com/f1tenth/f1tenth_labs_openrepo)
+- [F1TENTH Planning](https://github.com/f1tenth/f1tenth_planning)
+
+这一阶段做完，车辆就已经能参加校内展示、机器人创意赛项目预答辩了。
+
+#### 第三阶段：竞速级自主行驶
+
+直接参考滑铁卢大学方案：
+
+- [CL2-UWaterloo/f1tenth_ws](https://github.com/CL2-UWaterloo/f1tenth_ws)
+- 配套赛道线生成：[CL2-UWaterloo/Raceline-Optimization](https://github.com/CL2-UWaterloo/Raceline-Optimization)
+
+它已有一套很清晰的实车流程：
+
+1. 用 `slam_toolbox` 驾驶车辆完成地图构建；
+2. 清理地图；
+3. 根据地图生成赛道线；
+4. 使用粒子滤波进行定位；
+5. 用 Pure Pursuit 沿赛道线行驶；
+6. 再加入 Stanley 动态障碍规避；
+7. 一点一点提升速度曲线。
+
+该仓库声明可部署到物理 F1TENTH 车上，也能运行在仿真环境；作者团队曾展示约 25 km/h 的实车运行。对当前目标而言，不需要一开始追求这个速度，先稳定完成 1–2 m/s 的闭环自主行驶。
+
+### 仿真与实车的推荐顺序
+
+不要一装好车就把算法直接放上实车。建议：
+
+1. 在 [f1tenth_gym](https://github.com/f1tenth/f1tenth_gym) 中跑通算法；
+2. 用 [f1tenth_gym_ros](https://github.com/f1tenth/f1tenth_gym_ros) 验证 ROS 2 话题、坐标系和节点通信；
+3. 实车架空测试 VESC、舵机和急停；
+4. 实车限速到 `0.5 m/s`，测试遥控、`/scan`、`/odom`；
+5. 以 `1.0–1.5 m/s` 跑墙壁跟随或 Follow-the-Gap；
+6. 建图、定位、Pure Pursuit；
+7. 最后才调赛道线、速度规划、MPC 或强化学习。
+
+### ROS 版本建议
+
+如果现在从头开始：
+
+- **优先 ROS 2 Humble**：生态更长寿，适合 Orin Nano；
+- 官方 F1TENTH 实车仓库中有相当一部分仍基于 **ROS 2 Foxy**，配置可参考，但不建议新项目锁死在 Foxy；
+- 滑铁卢 `f1tenth_ws` 标注支持 ROS 2 Foxy 及以上，移植到 Humble 前需要逐包编译测试；
+- 不建议新手从 ROS 1 Noetic 方案开工，除非加入的实验室已经固定使用 ROS 1。
+
+### 最小可行代码清单
+
+如果现在只收藏 6 个仓库，建议就是这六个：
+
+1. [官方实车系统：f1tenth_system](https://github.com/f1tenth/f1tenth_system)
+2. [官方 VESC 驱动：vesc](https://github.com/f1tenth/vesc)
+3. [滑铁卢大学完整赛车栈：f1tenth_ws](https://github.com/CL2-UWaterloo/f1tenth_ws)
+4. [官方仿真桥：f1tenth_gym_ros](https://github.com/f1tenth/f1tenth_gym_ros)
+5. [官方课程实验：f1tenth_labs_openrepo](https://github.com/f1tenth/f1tenth_labs_openrepo)
+6. [思岚 ROS 2 驱动：sllidar_ros2](https://github.com/Slamtec/sllidar_ros2)
