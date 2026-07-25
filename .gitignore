@@ -1,0 +1,24 @@
+# ROS 2 / colcon output
+build/
+install/
+log/
+
+# Upstream source checkouts (restored with vcs import)
+ros2_ws/src/ackermann_mux/
+ros2_ws/src/sllidar_ros2/
+ros2_ws/src/teleop_tools/
+ros2_ws/src/vesc/
+algorithms/f1tenth_ws/
+algorithms/Raceline-Optimization/
+
+# Local recordings and generated maps
+bags/
+maps/*.pgm
+maps/*.png
+maps/*.yaml
+
+# Python/editor artifacts
+__pycache__/
+*.pyc
+.vscode/
+.idea/

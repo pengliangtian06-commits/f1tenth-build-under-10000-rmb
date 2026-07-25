@@ -1,0 +1,39 @@
+name: Static checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install YAML parser
+        run: python -m pip install pyyaml
+      - name: Check shell syntax
+        run: bash -n scripts/*.sh
+      - name: Check Python syntax
+        run: |
+          python -m py_compile \
+            ros2_ws/src/f1tenth_orin_bringup/f1tenth_orin_bringup/*.py \
+            ros2_ws/src/f1tenth_orin_bringup/launch/*.py
+      - name: Check XML and YAML
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          import yaml
+
+          ET.parse('ros2_ws/src/f1tenth_orin_bringup/package.xml')
+          for path in Path('.').glob('**/*.yaml'):
+              with path.open(encoding='utf-8') as stream:
+                  yaml.safe_load(stream)
+          PY
+      - name: Check whitespace errors
+        run: git diff --check HEAD^ HEAD

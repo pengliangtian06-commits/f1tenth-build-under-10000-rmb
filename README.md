@@ -782,3 +782,51 @@ Pure Pursuit / Stanley / Follow-the-Gap / MPC
 4. [官方仿真桥：f1tenth_gym_ros](https://github.com/f1tenth/f1tenth_gym_ros)
 5. [官方课程实验：f1tenth_labs_openrepo](https://github.com/f1tenth/f1tenth_labs_openrepo)
 6. [思岚 ROS 2 驱动：sllidar_ros2](https://github.com/Slamtec/sllidar_ros2)
+
+---
+
+## 十七、Orin Nano + RPLIDAR A2 + Flipsky VESC + ROS 2 Humble 工程
+
+本仓库现已包含可落地的 ROS 2 Humble 工程骨架。它将上游开源代码与本车标定参数分离，默认只启动雷达和安全节点，必须显式设置 enable_vesc:=true 才会连接动力控制链。
+
+### 工程入口
+
+- [工程架构与目录](docs/ARCHITECTURE.md)
+- [Orin Nano 安装指南](docs/INSTALL_ORIN.md)
+- [首次启动与安全检查](docs/QUICKSTART.md)
+- [VESC、舵机、里程计标定](docs/CALIBRATION.md)
+- [从零到自主竞速路线图](docs/ROADMAP.md)
+- [故障排查](docs/TROUBLESHOOTING.md)
+
+### 最短安装路径
+
+目标系统为 JetPack 6 / Ubuntu 22.04 / ARM64：
+
+~~~bash
+git clone https://github.com/pengliangtian06-commits/f1tenth-build-under-10000-rmb.git
+cd f1tenth-build-under-10000-rmb
+./scripts/setup_orin_humble.sh
+~~~
+
+连接 VESC 与 RPLIDAR 后，为它们生成稳定设备名：
+
+~~~bash
+./scripts/install_udev_rules.sh --vesc /dev/ttyACM0 --lidar /dev/ttyUSB0
+./scripts/health_check.sh
+~~~
+
+默认安全启动，不连接 VESC：
+
+~~~bash
+source /opt/ros/humble/setup.bash
+source ros2_ws/install/setup.bash
+ros2 launch f1tenth_orin_bringup vehicle.launch.py
+~~~
+
+只有在车轮架空、急停和失联保护均已验证后，才显式启用 VESC：
+
+~~~bash
+ros2 launch f1tenth_orin_bringup vehicle.launch.py enable_vesc:=true
+~~~
+
+具体参数、操作顺序和验收条件以 docs 目录为准。软件 LiDAR 停车节点不能替代物理急停、遥控失联保护或动力断电。

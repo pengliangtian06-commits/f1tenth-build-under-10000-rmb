@@ -1,0 +1,6 @@
+lidar_safety_stop:
+  ros__parameters:
+    stop_distance: 0.60
+    forward_half_angle_deg: 30.0
+    scan_timeout: 0.30
+    output_topic: /safety

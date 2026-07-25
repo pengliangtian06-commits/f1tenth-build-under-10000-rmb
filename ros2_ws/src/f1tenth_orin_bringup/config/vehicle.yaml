@@ -1,0 +1,33 @@
+/**:
+  ros__parameters:
+    # REQUIRED CALIBRATION: replace these starter values using docs/CALIBRATION.md.
+    speed_to_erpm_gain: 4614.0
+    speed_to_erpm_offset: 0.0
+    steering_angle_to_servo_gain: -1.0
+    steering_angle_to_servo_offset: 0.50
+
+    # Stable device alias installed by scripts/install_udev_rules.sh.
+    port: /dev/f1tenth/vesc
+
+    # Conservative software limits for first tests. VESC Tool limits still apply.
+    duty_cycle_min: 0.0
+    duty_cycle_max: 0.0
+    current_min: 0.0
+    current_max: 25.0
+    brake_min: -20.0
+    brake_max: 20.0
+    speed_min: -5000.0
+    speed_max: 5000.0
+    position_min: 0.0
+    position_max: 0.0
+    servo_min: 0.35
+    servo_max: 0.65
+
+vesc_to_odom_node:
+  ros__parameters:
+    odom_frame: odom
+    base_frame: base_link
+    publish_tf: true
+    use_servo_cmd_to_calc_angular_velocity: true
+    # Measure axle-center to axle-center on the actual chassis.
+    wheelbase: 0.325

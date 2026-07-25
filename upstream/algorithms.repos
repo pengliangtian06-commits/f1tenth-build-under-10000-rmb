@@ -1,0 +1,9 @@
+repositories:
+  algorithms/f1tenth_ws:
+    type: git
+    url: https://github.com/CL2-UWaterloo/f1tenth_ws.git
+    version: main
+  algorithms/Raceline-Optimization:
+    type: git
+    url: https://github.com/CL2-UWaterloo/Raceline-Optimization.git
+    version: main

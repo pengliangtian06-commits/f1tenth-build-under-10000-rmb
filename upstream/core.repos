@@ -1,0 +1,17 @@
+repositories:
+  ros2_ws/src/vesc:
+    type: git
+    url: https://github.com/f1tenth/vesc.git
+    version: humble
+  ros2_ws/src/ackermann_mux:
+    type: git
+    url: https://github.com/f1tenth/ackermann_mux.git
+    version: foxy-devel
+  ros2_ws/src/teleop_tools:
+    type: git
+    url: https://github.com/f1tenth/teleop_tools.git
+    version: humble-devel
+  ros2_ws/src/sllidar_ros2:
+    type: git
+    url: https://github.com/Slamtec/sllidar_ros2.git
+    version: main

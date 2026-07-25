@@ -1,0 +1,25 @@
+joy:
+  ros__parameters:
+    device_id: 0
+    deadzone: 0.05
+    autorepeat_rate: 20.0
+    coalesce_interval: 0.01
+
+joy_teleop:
+  ros__parameters:
+    # Mapping is for a Logitech F710 in XInput mode. Verify with ros2 topic echo
+    # /joy before enabling propulsion; other transmitters/controllers differ.
+    human_control:
+      type: topic
+      interface_type: ackermann_msgs/msg/AckermannDriveStamped
+      topic_name: /teleop
+      deadman_buttons: [4]
+      axis_mappings:
+        drive-speed:
+          axis: 1
+          scale: 0.50
+          offset: 0.0
+        drive-steering_angle:
+          axis: 2
+          scale: 0.20
+          offset: 0.0

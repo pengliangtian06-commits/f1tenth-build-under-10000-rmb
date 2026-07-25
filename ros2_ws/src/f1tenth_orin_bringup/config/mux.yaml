@@ -1,0 +1,15 @@
+ackermann_mux:
+  ros__parameters:
+    topics:
+      autonomy:
+        topic: /drive
+        timeout: 0.20
+        priority: 10
+      joystick:
+        topic: /teleop
+        timeout: 0.20
+        priority: 100
+      lidar_safety:
+        topic: /safety
+        timeout: 0.20
+        priority: 255
